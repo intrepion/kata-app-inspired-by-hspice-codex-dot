@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "strict": true,
+    "types": [],
+    "forceConsistentCasingInFileNames": true
+  },
+  "files": [
+    "src/app.ts",
+    "src/engine.ts",
+    "src/examples.ts",
+    "src/simulation-worker.ts"
+  ]
+}
