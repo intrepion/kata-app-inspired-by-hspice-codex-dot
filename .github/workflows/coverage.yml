@@ -1,0 +1,20 @@
+name: Report Voltbench coverage
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '22'
+      - name: Report authored coverage
+        continue-on-error: true
+        run: |
+          npm --prefix .github/coverage ci --ignore-scripts --no-audit --no-fund
+          node .github/coverage/node_modules/playwright/cli.js install --with-deps --only-shell chromium
+          node .github/coverage/report.cjs
