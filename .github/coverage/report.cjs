@@ -130,9 +130,15 @@ A.match(await text('error'),/Add a .ac directive/);
 const delivered=await harvest();good+=delivered.filter(x=>!x.error).length;bad+=delivered.filter(x=>x.error).length;
 A.ok(good>5&&bad>=1,'Real Worker emitted coverage for successes and solver-rejected circuits: '+good+'/'+bad);
 await id('netlist').fill(inp);await page.locator('[data-analysis="op"]').click();await solved();
-await page.waitForFunction(()=>JSON.parse(localStorage.getItem('kata-voltbench-v1')||'{}').netlist?.includes('QA simple circuit'));
+await page.waitForFunction(netlist=>{
+ const saved=JSON.parse(localStorage.getItem('kata-voltbench-v1')||'{}');
+ return saved.netlist===netlist && saved.analysis==='op';
+},inp);
 const project=await state();for(const w of await harvest())if(!w.error)good++;
-await page.reload();await solved();A.equal(await id('netlist').inputValue(),project.netlist);
+await page.reload();
+A.equal(await id('netlist').inputValue(),project.netlist);
+A.equal(await page.locator('[data-analysis="op"]').getAttribute('aria-pressed'),'true');
+await solved();
 for(const w of await harvest())if(!w.error)good++;
 checks.push('invalid netlist, parse/map failure, examples, confirmation, malformed and valid imports, worker-rejected missing analysis directive, app restores local save');
 const got=serverMessage(m=>m.saved);server.send('coverage');await got;
