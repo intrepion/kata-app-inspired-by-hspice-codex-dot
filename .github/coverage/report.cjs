@@ -26,7 +26,7 @@ const merge=C.createCoverageMap({});
 const combine=raw=>{for(const [filename,value] of Object.entries(raw)){A.ok(sourceFiles.includes(filename));for(const k of ['statementMap','fnMap','branchMap'])A.deepEqual(JSON.parse(JSON.stringify(value[k])),JSON.parse(JSON.stringify(layouts[filename][k])));}merge.merge(raw);};
 put('coverage-model.cjs','process.on("exit", () => require("node:fs").writeFileSync('+JSON.stringify(nodeReport)+', JSON.stringify(globalThis.__voltCoverage__)));');
 const modelLog=cp.execFileSync(process.execPath,['--require','./coverage-model.cjs','./tests/engine.test.mjs'],{cwd:stage,encoding:'utf8'});
-A.match(modelLog,/ pass 17\b/); fs.writeFileSync(path.join(qa,'instrumented-model-results.txt'),modelLog);
+A.match(modelLog,/ pass 18\b/); fs.writeFileSync(path.join(qa,'instrumented-model-results.txt'),modelLog);
 combine(JSON.parse(fs.readFileSync(nodeReport,'utf8')));
 put('coverage-server.cjs',[
  'const fs=require("node:fs"), http=require("node:http");',
@@ -54,7 +54,7 @@ const headResponse=await fetch(url+'/',{method:'HEAD'});A.equal(headResponse.sta
 A.equal((await fetch(url+'/',{method:'POST'})).status,405);
 A.equal((await fetch(url+'/not-a-voltbench-file')).status,404);
 A.equal((await fetch(url+'/package-lock.json')).status,404);
-browser=await chromium.launch();
+browser=await chromium.launch({executablePath:process.env.VOLTBENCH_CHROMIUM || undefined});
 const page=await browser.newPage({viewport:{width:1280,height:900}}), checks=[];
 page.on('pageerror',e=>errors.push(e.message));
 page.setDefaultTimeout(5000);
@@ -148,7 +148,7 @@ const full=merge.getCoverageSummary().toJSON(), files={};
 for(const name of sourceFiles){const f=merge.fileCoverageFor(name);files[name]=f.toSummary().toJSON();}
 A.ok(files['src/simulation-worker.ts'].lines.covered>0 && files['server.mjs'].branches.covered>0);
 A.deepEqual(errors,[]);
-console.log(JSON.stringify({head,browser:browser.version(),scope:'full authored app, engine, examples, dedicated simulation Worker and HTTP server; generated JS/test/packaging excluded',metrics:full,files,workerReplies:{successful:good,rejected:bad},nodeEngineTests:17,checks,missing:Object.fromEntries(sourceFiles.map(name=>{const v=merge.fileCoverageFor(name);return [name,Object.entries(v.branchMap).flatMap(([id,b])=>v.b[id].flatMap((n,k)=>n?[]:[{line:b.loc.start.line,type:b.type,alternative:k}]))];}))},null,2));
+console.log(JSON.stringify({head,browser:browser.version(),scope:'full authored app, engine, examples, dedicated simulation Worker and HTTP server; generated JS/test/packaging excluded',metrics:full,files,workerReplies:{successful:good,rejected:bad},nodeEngineTests:18,checks,missing:Object.fromEntries(sourceFiles.map(name=>{const v=merge.fileCoverageFor(name);return [name,Object.entries(v.branchMap).flatMap(([id,b])=>v.b[id].flatMap((n,k)=>n?[]:[{line:b.loc.start.line,type:b.type,alternative:k}]))];}))},null,2));
 }finally{await browser?.close();server.kill();}
 } finally { if(path.dirname(fs.realpathSync(qa))!==fs.realpathSync(os.tmpdir())||!path.basename(qa).startsWith("voltbench-report-"))throw Error("Unexpected temporary coverage path");fs.rmSync(qa,{recursive:true,force:true}); }
 })().catch(e=>{console.error(e);process.exitCode=1;});
