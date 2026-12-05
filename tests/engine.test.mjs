@@ -103,3 +103,17 @@ test('non-integral stop includes exact final transient and AC points', () => {
   const r = simulate('V1 x 0 1\nR1 x 0 1k\n.tran .3 1'); assert.deepEqual(r.x, [0, .3, .6, .8999999999999999, 1]);
   const ac = simulate('V1 x 0 AC 1\nR1 x 0 1k\n.ac dec 2 1 7', 'ac'); near(ac.x.at(-1), 7);
 });
+
+test('netlists normalize ground and preserve diagnostics for conflicting analysis', () => {
+  const divider = 'V1 IN GND DC 6 ; input\nR1 IN OUT 1k\nR2 OUT gnd 1k\n.op\n.end';
+  const result = simulate(divider, 'op');
+  near(result.operatingPoint.out, 3);
+  assert.deepEqual(parseNetlist(divider).nodes, ['in', 'out']);
+  assert.throws(() => parseNetlist('Voltage divider\nV1 in 0 6\n.op\n.op'), /Line 4:.*Duplicate/);
+  assert.throws(() => parseNetlist('Voltage divider\nV1 in 0 6\n.op extra'), /Line 3:.*takes no arguments/);
+  assert.throws(() => parseNetlist('Voltage divider\nV1 in 0 6\n.dc V1 0 6'), /Line 3:.*source start stop step/);
+  assert.throws(() => parseNetlist('V1 in GND AC -1'), /Line 1:.*nonnegative/);
+  assert.throws(() => parseNetlist('V1 bad/node GND 1'), /Line 1:.*Invalid node name/);
+  assert.throws(() => parseNetlist('V1 GND 0 1'), /Line 1:.*two different nodes/);
+  assert.throws(() => parseNetlist('* only a comment'), /Add at least one component/);
+});
