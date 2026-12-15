@@ -117,3 +117,25 @@ test('netlists normalize ground and preserve diagnostics for conflicting analysi
   assert.throws(() => parseNetlist('V1 GND 0 1'), /Line 1:.*two different nodes/);
   assert.throws(() => parseNetlist('* only a comment'), /Add at least one component/);
 });
+
+test('netlist boundaries provide specific diagnostics and tolerate empty comments',()=>{
+  for(const input of [null,42,' '.repeat(100001)])assert.throws(()=>parseNetlist(input),/must be text under/);
+  const comments=parseNetlist('*\n; a note\n$ also a note\nV1 out 0 1\nR1 out 0 1k');
+  assert.equal(comments.title,'Untitled circuit');
+  assert.equal(comments.components.length,2);
+  assert.throws(()=>parseNetlist('Diagnostic example\nR1 out 0'),/Line 2:.*two nodes and a value/);
+  assert.throws(()=>parseNetlist('V1 out 0 1\n.tran 1m'),/Use \.tran step stop/);
+  for(const values of ['.5 1 100','0 1 100','10 0 100','10 100 1']){
+    assert.throws(()=>parseNetlist(`V1 out 0 AC 1\n.ac dec ${values}`),/positive integer density/);
+  }
+  assert.throws(()=>parseNetlist('V1 out 0 PULSE(0 1 0 0 0 1)'),/v1 v2 delay rise fall width period/);
+});
+
+test('transient pulse stays low until its explicit delay',()=>{
+  const r=simulate('Delayed pulse\nV1 out 0 PULSE(1 3 2 0 0 1 8)\nR1 out 0 1k\n.tran 1 4');
+  assert.deepEqual(values(r,'V(out)'),[1,1,3,1,1]);
+});
+
+test('the solver rejects numerically extreme voltages instead of exporting them',()=>{
+  assert.throws(()=>simulate('Extreme resistor\nI1 0 out 1\nR1 out 0 1e101\n.op','op'),/non-finite or extreme results/);
+});
